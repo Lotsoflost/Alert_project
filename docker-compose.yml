@@ -1,0 +1,42 @@
+services:
+  generator:
+    build: .
+    command: ["python", "/app/tools/generator.py"]
+    environment:
+      SOURCE_CSV: "/data/source/logs.csv"
+      OUT_DIR: "/data/incoming"
+      BATCH_ROWS: "200000"
+      SLEEP_SEC: "1"
+    volumes:
+      - ./data:/data
+
+  processor:
+    build: .
+    command: ["python", "-m", "alerting.main"]
+    env_file:
+      - .env
+    environment:
+      DATA_DIR: "/data"
+      INCOMING_DIR: "/data/incoming"
+      PROCESSED_DIR: "/data/processed"
+      FAILED_DIR: "/data/failed"
+
+      # perf
+      CHUNKSIZE: "200000"
+      POLL_INTERVAL_SEC: "1"
+
+      # define "fatal" here (since fatal doesn't exist in data)
+      FATAL_SEVERITIES: "Error"
+
+      # rule thresholds
+      GLOBAL_1M_THRESHOLD: "10"
+      BUNDLE_1H_THRESHOLD: "10"
+
+      # cooldown to avoid spamming (seconds)
+      ALERT_COOLDOWN_SEC: "60"
+
+      # sinks
+      ENABLE_CONSOLE_SINK: "true"
+      ENABLE_TELEGRAM_SINK: "true"
+    volumes:
+      - ./data:/data
